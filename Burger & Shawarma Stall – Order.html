@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Burger &amp; Shawarma Stall – Order</title>
+<meta name="claude:search" content="Mobile-first food ordering page for a burger and shawarma street stall in Pakistan. Customers browse a menu by category, add items to a cart and send the order on WhatsApp. Dark street-food theme with orange accents, English and Urdu toggle, and a PIN-protected owner panel. Similar to a food cart menu or takeaway order form.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{colors:{ink:'#16110e',card:'#211a15',line:'#3a2e26',fire:'#ff7a1a',amber2:'#ffb23e'}}}}</script>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:#16110e}
+body{background:#16110e;color:#f6ece3;font-family:'Bricolage Grotesque',system-ui,sans-serif;padding-bottom:6rem;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#16110e;z-index:30}
+html[lang=ur] body{font-family:'Noto Nastaliq Urdu',serif;line-height:1.9}
+html[lang=ur] button,html[lang=ur] input,html[lang=ur] textarea{font-family:inherit}
+button{transition:transform .12s,background .2s,opacity .2s}button:active{transform:scale(.96)}
+.tabs::-webkit-scrollbar{display:none}.tabs{scrollbar-width:none}
+.sheet{animation:up .25s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+:focus-visible{outline:2px solid #ffb23e;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app" class="max-w-md mx-auto"></div>
+<div id="modal"></div>
+<script>
+/* ============================================================
+   CONFIG – edit this block to change the stall for ALL customers.
+   NOTE: The owner panel saves to localStorage, which is stored only
+   in THIS browser on THIS device. Customers never see those edits.
+   For permanent changes everyone should see, edit values below and
+   re-publish. Replace the placeholders marked [ ].
+   ============================================================ */
+const CONFIG = {
+  stallName: "[Hafiz Food Corner]",
+  whatsapp: "+923705442771",            // country code + number, no + or leading 0
+  pin: "5442",                          // owner PIN (4 digits) – change it!
+  open: true,                           // default stall status
+  location: { en: "Billitang Bazar Near Masjid-e-Noor]", ur: "آج: [جگہ / علاقہ، شہر]" },
+  menu: [
+    // Prices are placeholders (PKR) – edit price, names and stock freely.
+    { id:"s1", cat:"shawarma", nameEn:"Chicken Shawarma", nameUr:"چکن شوارما",  descEn:"Juicy chicken, garlic sauce, fries, pickles in a toasted wrap", descUr:"رسیلا چکن، لہسن ساس، فرائز، اچار", price:200, emoji:"🌯", inStock:true },
+    { id:"b1", cat:"burgers",  nameEn:"Simple Burger",    nameUr:"سادہ برگر",  descEn:"Grilled patty, lettuce, tomato and house sauce",              descUr:"گرلڈ پیٹی، سلاد، ٹماٹر اور ساس",   price:130, emoji:"🍔", inStock:true },
+    { id:"b2", cat:"burgers",  nameEn:"Chicken Burger",   nameUr:"چکن برگر",   descEn:"Crispy chicken fillet, mayo, lettuce, cheese slice",         descUr:"کرسپی چکن فلیٹ، مایو، سلاد، چیز",  price:160, emoji:"🍗", inStock:true },
+    { id:"d1", cat:"drinks",   nameEn:"Sting",            nameUr:"اسٹنگ",      descEn:"Energy drink, ice cold",                                      descUr:"انرجی ڈرنک، ٹھنڈی",               price:80, emoji:"⚡", inStock:true },
+    { id:"d2", cat:"drinks",   nameEn:"Coca-Cola (Coke)", nameUr:"کوکا کولا",  descEn:"Ice cold, regular bottle",                                    descUr:"ٹھنڈی، ریگولر بوتل",              price:80, emoji:"🥤", inStock:true },
+    { id:"d3", cat:"drinks",   nameEn:"Water Bottle",     nameUr:"پانی کی بوتل",descEn:"500ml – or swap for any cold drink",                          descUr:"500 ملی لیٹر – یا کوئی اور ٹھنڈی ڈرنک",price:70,  emoji:"💧", inStock:true }
+  ]
+};
+
+/* ---------- UI text ---------- */
+const T = {
+ en:{open:"Open Now",closed:"Closed",wa:"WhatsApp",all:"All",burgers:"Burgers",shawarma:"Shawarma",drinks:"Drinks",add:"Add",oos:"Out of Stock",items:"items",view:"View Cart / Order",
+  your:"Your order",name:"Your name",namePh:"e.g. Ali",note:"Pickup note / spot / table no. (optional)",notePh:"e.g. Table 3, no onions",pay:"Payment method",cash:"Cash at Counter",jazz:"JazzCash / EasyPaisa",raast:"Raast QR",
+  payNote:"After paying, attach your payment screenshot in the WhatsApp chat.",sub:"Subtotal",send:"Send Order on WhatsApp",nameReq:"Please enter your name.",empty:"Your cart is empty.",
+  pinT:"Owner access",pinPh:"4-digit PIN",pinGo:"Unlock",wrong:"Wrong PIN. Try again.",ownT:"Quick update",loc:"Today’s location / spot",save:"Save",status:"Stall status",stock:"Menu availability",inS:"In Stock",outS:"Out of Stock",reset:"Reset to Default",lock:"Lock & close",
+  saved:"Saved on this device only. Edit CONFIG for changes everyone sees."},
+ ur:{open:"کھلا ہے",closed:"بند ہے",wa:"واٹس ایپ",all:"سب",burgers:"برگر",shawarma:"شوارما",drinks:"مشروبات",add:"شامل کریں",oos:"ختم ہو گیا",items:"آئٹمز",view:"کارٹ دیکھیں / آرڈر",
+  your:"آپ کا آرڈر",name:"آپ کا نام",namePh:"مثلاً علی",note:"پک اپ نوٹ / جگہ / ٹیبل نمبر (اختیاری)",notePh:"مثلاً ٹیبل 3، پیاز نہیں",pay:"ادائیگی کا طریقہ",cash:"کاؤنٹر پر نقد",jazz:"جیز کیش / ایزی پیسہ",raast:"راست QR",
+  payNote:"ادائیگی کے بعد واٹس ایپ چیٹ میں اپنا اسکرین شاٹ بھیجیں۔",sub:"کل رقم",send:"واٹس ایپ پر آرڈر بھیجیں",nameReq:"براہ کرم اپنا نام لکھیں۔",empty:"آپ کا کارٹ خالی ہے۔",
+  pinT:"مالک کی رسائی",pinPh:"4 ہندسوں کا پن",pinGo:"کھولیں",wrong:"غلط پن۔ دوبارہ کوشش کریں۔",ownT:"فوری تبدیلی",loc:"آج کی جگہ",save:"محفوظ کریں",status:"اسٹال کی حالت",stock:"مینو کی دستیابی",inS:"موجود",outS:"ختم",reset:"ڈیفالٹ بحال کریں",lock:"لاک کریں",
+  saved:"صرف اسی ڈیوائس پر محفوظ ہوا۔"}
+};
+const PAY = {cash:"cash",jazz:"jazz",raast:"raast"};
+
+/* ---------- state + localStorage (browser-local overrides) ---------- */
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+let ov = store.get('stallOv',{});            // {loc, open, stock:{id:bool}}
+let lang = store.get('stallLang','en');
+let cat = 'all', cart = {}, modal = null, co = {name:'',note:'',pay:'cash',err:false}, pinErr = false, toast = '';
+
+const t = k => T[lang][k];
+const isOpen = () => ov.open ?? CONFIG.open;
+const loc = () => ov.loc || CONFIG.location[lang];
+const inStock = i => (ov.stock && i.id in ov.stock) ? ov.stock[i.id] : i.inStock;
+const nm = i => lang==='ur' ? i.nameUr : i.nameEn;
+const pkr = n => 'PKR ' + n.toLocaleString('en-PK');
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lines = () => CONFIG.menu.filter(i=>cart[i.id]>0 && inStock(i));
+const count = () => lines().reduce((a,i)=>a+cart[i.id],0);
+const total = () => lines().reduce((a,i)=>a+cart[i.id]*i.price,0);
+const saveOv = () => store.set('stallOv',ov);
+
+/* ---------- render ---------- */
+function render(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang==='ur' ? 'rtl' : 'ltr';
+  const o = isOpen(), n = count();
+  const cats = ['all','shawarma','burgers','drinks'];
+  const items = CONFIG.menu.filter(i=>cat==='all'||i.cat===cat);
+  $('#app').innerHTML = `
+  <header class="px-4 pt-5 pb-4 bg-gradient-to-b from-[#2a1a0d] to-ink">
+    <div class="flex items-center justify-between gap-2">
+      <div class="inline-flex rounded-full border border-line bg-card p-0.5 text-sm" role="group" aria-label="Language">
+        <button data-a="lang" data-v="en" class="px-3 py-1 rounded-full ${lang==='en'?'bg-fire text-ink font-bold':'text-stone-300'}">EN</button>
+        <button data-a="lang" data-v="ur" class="px-3 py-1 rounded-full ${lang==='ur'?'bg-fire text-ink font-bold':'text-stone-300'}">اردو</button>
+      </div>
+      <a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full bg-[#25d366] text-[#07240f] font-bold text-sm px-3.5 py-1.5">💬 ${t('wa')}</a>
+    </div>
+    <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-amber2">${esc(CONFIG.stallName)}</h1>
+    <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+      <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold ${o?'bg-emerald-500/15 text-emerald-300':'bg-red-500/15 text-red-300'}">
+        <span class="h-2 w-2 rounded-full ${o?'bg-emerald-400':'bg-red-400'}"></span>${o?t('open'):t('closed')}</span>
+      <span class="text-stone-300">📍 ${esc(loc())}</span>
+    </div>
+  </header>
+  <div class="sticky z-20 bg-ink/95 backdrop-blur border-b border-line" style="top:env(safe-area-inset-top,0px)">
+    <nav class="tabs flex gap-2 overflow-x-auto px-4 py-3" aria-label="Categories">
+      ${cats.map(c=>`<button data-a="cat" data-v="${c}" class="shrink-0 rounded-full px-4 py-1.5 text-sm font-bold border ${cat===c?'bg-fire border-fire text-ink':'border-line text-stone-300'}">${t(c)}</button>`).join('')}
+    </nav>
+  </div>
+  <main class="grid grid-cols-2 gap-3 p-4">
+    ${items.map(i=>{
+      const s=inStock(i), q=cart[i.id]||0;
+      return `<article class="rounded-2xl bg-card border border-line overflow-hidden flex flex-col ${s?'':'opacity-60'}">
+        <div class="relative h-24 flex items-center justify-center text-5xl bg-gradient-to-br from-[#4a2a12] to-[#2a1a0d]" aria-hidden="true">${i.emoji}
+          ${s?'':`<span class="absolute top-2 start-2 rounded-md bg-red-600 text-white text-[11px] font-bold px-2 py-0.5">${t('oos')}</span>`}</div>
+        <div class="p-3 flex flex-col flex-1">
+          <h3 class="font-bold leading-tight">${esc(i.nameEn)}</h3>
+          <p class="text-amber2 text-sm" lang="ur" dir="rtl" style="font-family:'Noto Nastaliq Urdu',serif;text-align:start">${esc(i.nameUr)}</p>
+          <p class="text-xs text-stone-400 mt-1 flex-1">${esc(lang==='ur'?i.descUr:i.descEn)}</p>
+          <div class="mt-2 font-extrabold text-fire">${pkr(i.price)}</div>
+          <div class="mt-2">${!s?`<button disabled class="w-full rounded-xl bg-stone-700 text-stone-400 py-2 text-sm font-bold">${t('oos')}</button>`
+            : q? `<div class="flex items-center justify-between rounded-xl bg-fire text-ink font-extrabold">
+                <button data-a="dec" data-v="${i.id}" class="px-4 py-2" aria-label="−">−</button><span>${q}</span><button data-a="inc" data-v="${i.id}" class="px-4 py-2" aria-label="+">+</button></div>`
+            : `<button data-a="inc" data-v="${i.id}" class="w-full rounded-xl border border-fire text-fire py-2 text-sm font-bold">+ ${t('add')}</button>`}</div>
+        </div></article>`}).join('')}
+  </main>
+  <footer class="px-4 pb-6 text-center text-xs text-stone-500">
+    <button data-a="pin" class="p-2 opacity-60" aria-label="Owner">🔒</button></footer>
+  ${n&&!modal?`<div class="fixed inset-x-0 bottom-0 z-30 px-4 pt-2" style="padding-bottom:calc(.75rem + env(safe-area-inset-bottom,0px))">
+    <button data-a="cart" class="mx-auto max-w-md w-full flex items-center justify-between rounded-2xl bg-fire text-ink px-5 py-3.5 shadow-xl shadow-black/50 font-extrabold">
+      <span>${n} ${t('items')} · ${pkr(total())}</span><span>${t('view')}</span></button></div>`:''}`;
+  renderModal();
+}
+const $ = s => document.querySelector(s);
+const sheet = (title,body) => `<div data-a="bg" class="fixed inset-0 z-40 flex items-end justify-center bg-black/70">
+  <div class="sheet w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl bg-card border border-line p-5" style="padding-bottom:calc(1.25rem + env(safe-area-inset-bottom,0px))">
+  <div class="flex items-center justify-between mb-4"><h2 class="text-xl font-extrabold">${title}</h2><button data-a="close" class="h-9 w-9 rounded-full bg-ink border border-line" aria-label="Close">✕</button></div>${body}</div></div>`;
+const inp = "w-full rounded-xl bg-ink border border-line px-3 py-2.5 focus:border-fire outline-none";
+
+function renderModal(){
+  const m = $('#modal');
+  if(modal==='cart'){
+    const L = lines();
+    m.innerHTML = sheet(t('your'), L.length ? `
+      <ul class="divide-y divide-line">${L.map(i=>`<li class="flex items-center justify-between gap-2 py-2.5">
+        <div><div class="font-bold">${esc(nm(i))}</div><div class="text-xs text-stone-400">${pkr(i.price)}</div></div>
+        <div class="flex items-center gap-2"><div class="flex items-center rounded-lg border border-line">
+          <button data-a="dec" data-v="${i.id}" class="px-3 py-1">−</button><span class="w-6 text-center">${cart[i.id]}</span><button data-a="inc" data-v="${i.id}" class="px-3 py-1">+</button></div>
+          <span class="w-20 text-end font-bold text-sm">${pkr(i.price*cart[i.id])}</span></div></li>`).join('')}</ul>
+      <div class="flex justify-between py-3 text-lg font-extrabold border-t border-line"><span>${t('sub')}</span><span class="text-fire">${pkr(total())}</span></div>
+      <label class="block text-sm mb-1 mt-2">${t('name')} *</label>
+      <input id="f-name" class="${inp} ${co.err?'border-red-500':''}" value="${esc(co.name)}" placeholder="${t('namePh')}" autocomplete="name">
+      ${co.err?`<p class="text-red-400 text-xs mt-1">${t('nameReq')}</p>`:''}
+      <label class="block text-sm mb-1 mt-3">${t('note')}</label>
+      <input id="f-note" class="${inp}" value="${esc(co.note)}" placeholder="${t('notePh')}">
+      <div class="text-sm mt-3 mb-1">${t('pay')}</div>
+      <div class="grid gap-2">${Object.keys(PAY).map(k=>`<button data-a="pay" data-v="${k}" class="text-start rounded-xl border px-3 py-2.5 ${co.pay===k?'border-fire bg-fire/10 font-bold':'border-line'}">${co.pay===k?'● ':'○ '}${t(k)}</button>`).join('')}</div>
+      ${co.pay!=='cash'?`<p class="mt-2 rounded-lg bg-amber2/10 text-amber2 text-xs p-2.5">📎 ${t('payNote')}</p>`:''}
+      <button data-a="send" class="mt-4 w-full rounded-2xl bg-[#25d366] text-[#07240f] font-extrabold py-3.5">💬 ${t('send')}</button>`
+      : `<p class="text-stone-400 py-6 text-center">${t('empty')}</p>`);
+  } else if(modal==='pin'){
+    m.innerHTML = sheet(t('pinT'), `<input id="f-pin" type="password" inputmode="numeric" maxlength="4" class="${inp} text-center tracking-[.5em] text-xl ${pinErr?'border-red-500':''}" placeholder="${t('pinPh')}">
+      ${pinErr?`<p class="text-red-400 text-xs mt-1">${t('wrong')}</p>`:''}
+      <button data-a="unlock" class="mt-3 w-full rounded-xl bg-fire text-ink font-extrabold py-3">${t('pinGo')}</button>`);
+  } else if(modal==='owner'){
+    const o = isOpen();
+    m.innerHTML = sheet(t('ownT'), `
+      <label class="block text-sm mb-1">${t('loc')}</label>
+      <div class="flex gap-2"><input id="f-loc" class="${inp}" value="${esc(ov.loc||'')}" placeholder="${esc(CONFIG.location[lang])}"><button data-a="saveloc" class="rounded-xl bg-fire text-ink font-bold px-4">${t('save')}</button></div>
+      <div class="text-sm mt-4 mb-1">${t('status')}</div>
+      <div class="grid grid-cols-2 gap-2">
+        <button data-a="status" data-v="1" class="rounded-xl border py-2.5 ${o?'border-emerald-400 bg-emerald-500/15 font-bold':'border-line'}">${t('open')}</button>
+        <button data-a="status" data-v="0" class="rounded-xl border py-2.5 ${!o?'border-red-400 bg-red-500/15 font-bold':'border-line'}">${t('closed')}</button></div>
+      <div class="text-sm mt-4 mb-1">${t('stock')}</div>
+      <ul class="divide-y divide-line">${CONFIG.menu.map(i=>{const s=inStock(i);return `<li class="flex items-center justify-between py-2"><span>${i.emoji} ${esc(nm(i))}</span>
+        <button data-a="stock" data-v="${i.id}" class="rounded-full px-3 py-1 text-xs font-bold ${s?'bg-emerald-500/20 text-emerald-300':'bg-red-500/20 text-red-300'}">${s?t('inS'):t('outS')}</button></li>`}).join('')}</ul>
+      ${toast?`<p class="text-xs text-stone-400 mt-3">${toast}</p>`:''}
+      <div class="grid grid-cols-2 gap-2 mt-4"><button data-a="reset" class="rounded-xl border border-line py-2.5 text-sm">${t('reset')}</button><button data-a="close" class="rounded-xl bg-fire text-ink font-bold py-2.5 text-sm">${t('lock')}</button></div>`);
+  } else m.innerHTML = '';
+}
+
+/* ---------- actions ---------- */
+function sendWhatsApp(){
+  co.name = co.name.trim();
+  if(!co.name){co.err=true;renderModal();const f=$('#f-name');f&&f.focus();return}
+  const payName = {cash:T.en.cash,jazz:T.en.jazz,raast:T.en.raast}[co.pay];
+  const msg = [`*New order – ${CONFIG.stallName}*`,'',
+    ...lines().map(i=>`• ${cart[i.id]} x ${i.nameEn} – ${pkr(i.price*cart[i.id])}`),'',
+    `*Subtotal:* ${pkr(total())}`,`*Name:* ${co.name}`,
+    ...(co.note.trim()?[`*Note:* ${co.note.trim()}`]:[]),
+    `*Payment:* ${payName}`,
+    ...(co.pay!=='cash'?['','(Payment screenshot attached below)']:[])].join('\n');
+  const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+  if(!window.open(url,'_blank')) location.href = url;
+}
+document.addEventListener('click',e=>{
+  const b = e.target.closest('[data-a]'); if(!b) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if(a==='bg' && e.target!==b) return;
+  if(a==='lang'){lang=v;store.set('stallLang',lang)}
+  else if(a==='cat') cat=v;
+  else if(a==='inc') cart[v]=(cart[v]||0)+1;
+  else if(a==='dec'){cart[v]=Math.max(0,(cart[v]||0)-1); if(!cart[v]){delete cart[v]; if(modal==='cart'&&!count())modal=null}}
+  else if(a==='cart') modal='cart';
+  else if(a==='pay') co.pay=v;
+  else if(a==='send') return sendWhatsApp();
+  else if(a==='close'||a==='bg'){modal=null;pinErr=false;toast=''}
+  else if(a==='pin'){modal='pin';pinErr=false}
+  else if(a==='unlock'){ if($('#f-pin').value===CONFIG.pin){modal='owner'} else pinErr=true }
+  else if(a==='saveloc'){ov.loc=$('#f-loc').value.trim()||undefined;if(!ov.loc)delete ov.loc;saveOv();toast=t('saved')}
+  else if(a==='status'){ov.open=v==='1';saveOv()}
+  else if(a==='stock'){const it=CONFIG.menu.find(x=>x.id===v);ov.stock=ov.stock||{};ov.stock[v]=!inStock(it);saveOv()}
+  else if(a==='reset'){ov={};store.del('stallOv');toast=''}
+  render();
+  if(a==='pin'||(a==='unlock'&&pinErr)){const f=$('#f-pin');f&&f.focus()}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='f-name'){co.name=e.target.value;if(co.err&&co.name.trim()){co.err=false;renderModal();const f=$('#f-name');f.focus();f.setSelectionRange(f.value.length,f.value.length)}}
+  if(e.target.id==='f-note') co.note=e.target.value;
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='f-pin') document.querySelector('[data-a=unlock]').click(); if(e.key==='Escape'&&modal){modal=null;render()} });
+render();
+</script>
+</body>
+</html>
